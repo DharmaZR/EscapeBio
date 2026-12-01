@@ -13,7 +13,19 @@ public class PlayerController : MonoBehaviour
     public Button replay;
 
     public float moveSpeed = 6f;
+    public float sprintSpeed = 10f;
     public float turnSpeed = 150f;
+    private float currentSpeed;
+
+    [Header("Stamina Settings")]
+    public float maxStamina = 100f;
+    public float currentStamina = 100f;
+    public float staminaDrainRate = 25f;
+    public float staminaRegenRate = 15f;
+
+    private bool canSprint = true;
+
+    public Slider staminaBar;
 
     private Rigidbody rb;
     private Vector2 moveInput;
@@ -39,6 +51,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        bool sprinting = Keyboard.current !=null && Keyboard.current.leftShiftKey.isPressed && currentStamina > 0;
         if (reverse)
         {
             moveInput = -moveAction.ReadValue<Vector2>();
@@ -47,13 +60,30 @@ public class PlayerController : MonoBehaviour
         {
             moveInput = moveAction.ReadValue<Vector2>();
         }
+        if (sprinting)
+        {
+            currentSpeed = sprintSpeed;
+            currentStamina -= staminaDrainRate * Time.deltaTime;
+        } else
+        {
+            currentSpeed = moveSpeed;
+            currentStamina += staminaRegenRate * Time.deltaTime;
+            if(currentStamina > maxStamina)
+            {
+                currentStamina = maxStamina;
+            }
+        }
+        if(staminaBar != null)
+        {
+            staminaBar.value = currentStamina;
+        }
     }
 
     void FixedUpdate()
     {
         Quaternion turnRotation = Quaternion.Euler(0f, moveInput.x * turnSpeed * Time.fixedDeltaTime, 0f);
         rb.MoveRotation(rb.rotation * turnRotation);
-        Vector3 move = transform.forward * moveInput.y * moveSpeed * Time.fixedDeltaTime;
+        Vector3 move = transform.forward * moveInput.y * currentSpeed * Time.fixedDeltaTime;
         rb.MovePosition(rb.position + move);
     }
 
